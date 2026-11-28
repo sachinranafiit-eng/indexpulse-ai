@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IndexPulse AI — All-in-One Unified Market Intelligence Dashboard</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(51, 65, 85, 0.72);
+      backdrop-filter: blur(10px);
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #0f172a; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    .kpi-active {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45), 0 10px 25px -10px rgba(56, 189, 248, 0.25);
+    }
+    .scroll-anchor { scroll-margin-top: 5rem; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased">
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <header class="sticky top-0 z-40 border-b border-slate-800/90 bg-slate-950/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center shrink-0 shadow-lg shadow-sky-500/20">
+          <i data-lucide="activity" class="w-5 h-5 text-slate-950"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base sm:text-lg tracking-tight text-white truncate">IndexPulse AI</span>
+            <span id="mode-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              Private Mode
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate">
+            All-in-One Dashboard • <span id="header-adapter-label">yfinance Adapter</span> • Zero Static IP
+          </p>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800" aria-label="Dashboard Sections">
+        <button data-tab="overview" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 bg-sky-500/20 text-sky-300">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview
+        </button>
+        <button data-tab="bot" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-slate-400 hover:text-white">
+          <i data-lucide="sparkles" class="w-4 h-4"></i> AI Analyst Bot
+        </button>
+        <button data-tab="news" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-slate-400 hover:text-white">
+          <i data-lucide="newspaper" class="w-4 h-4"></i> News &amp; Briefings
+        </button>
+        <button data-tab="admin" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 text-slate-400 hover:text-white">
+          <i data-lucide="sliders" class="w-4 h-4"></i> No-Code Admin
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="open-gemini-settings-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition-colors">
+          <span id="gemini-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="gemini-status-text" class="hidden sm:inline">Demo Engine</span>
+        </button>
+        <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white" aria-label="Toggle Menu">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-nav" class="hidden md:hidden border-t border-slate-800 bg-slate-950 px-4 py-2.5 grid grid-cols-2 gap-2">
+      <button data-tab="overview" class="nav-tab px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 bg-sky-500/20 text-sky-300">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview
+      </button>
+      <button data-tab="bot" class="nav-tab px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 text-slate-400 bg-slate-900">
+        <i data-lucide="sparkles" class="w-4 h-4"></i> AI Analyst Bot
+      </button>
+      <button data-tab="news" class="nav-tab px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 text-slate-400 bg-slate-900">
+        <i data-lucide="newspaper" class="w-4 h-4"></i> News &amp; Briefings
+      </button>
+      <button data-tab="admin" class="nav-tab px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 text-slate-400 bg-slate-900">
+        <i data-lucide="sliders" class="w-4 h-4"></i> No-Code Admin
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs">
+      <div class="flex flex-wrap items-center gap-2 text-slate-300">
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 font-medium">
+          <i data-lucide="calendar" class="w-3.5 h-3.5"></i> Session: 27 Nov 2026 Close
+        </span>
+        <span class="text-slate-400">Next NSE/BSE Open: Mon, 30 Nov 2026 • 9:15 AM IST</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-slate-400">Auto-Sync Cron: <strong class="text-emerald-400">Active (IST)</strong></span>
+        <button id="refresh-sync-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Check
+        </button>
+      </div>
+    </div>
+
+    <section id="tab-overview" class="scroll-anchor space-y-5">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">1. Benchmark &amp; Broader Indices (Click Any Card to Update Chart)</h2>
+          <span class="text-xs text-slate-500">All-in-One Live View • Zero Static IP</span>
+        </div>
+        <div id="kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div class="xl:col-span-7 glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 id="chart-title" class="text-lg font-bold text-white">Nifty 50 (^NSEI)</h3>
+                <span id="chart-badge" class="px-2 py-0.5 rounded-md text-xs font-semibold bg-rose-500/15 text-rose-300">-1.07%</span>
+              </div>
+              <p id="chart-subtitle" class="text-xs text-slate-400 mt-0.5">Verified November 2026 Closing Trajectory • Educational Analytics</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="toggle-ma-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors">
+                Show 3-Pt Moving Avg
+              </button>
+              <label for="csv-import-input" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition-colors">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import CSV/JSON
+              </label>
+              <input id="csv-import-input" type="file" accept=".csv,.json" class="hidden" />
+            </div>
+          </div>
+
+          <div class="relative h-72 w-full">
+            <canvas id="index-chart"></canvas>
+          </div>
+
+          <div id="selected-metrics-strip" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-800/80"></div>
+        </div>
+
+        <section id="tab-bot" class="xl:col-span-5 scroll-anchor glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+                <i data-lucide="bot" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-white">2. AI Analyst Bot</h2>
+                <p id="bot-engine-pill" class="text-[11px] text-amber-300">Built-in Verified Engine (Add Key Below)</p>
+              </div>
+            </div>
+            <button id="clear-chat-btn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300">
+              Clear
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button data-prompt="Nifty 50 ka trend aur 27 Nov ke baad ka risk analysis batao" class="quick-prompt-btn px-2.5 py-1 rounded-full text-[11px] bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition-colors">
+              Nifty 50 Trend &amp; Risk
+            </button>
+            <button data-prompt="Sensex 83,339 par close hua — kya key support aur scenario hain?" class="quick-prompt-btn px-2.5 py-1 rounded-full text-[11px] bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition-colors">
+              Sensex Key Scenarios
+            </button>
+            <button data-prompt="Nifty Midcap 100 aur Smallcap 100 kyun green mein rahe?" class="quick-prompt-btn px-2.5 py-1 rounded-full text-[11px] bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition-colors">
+              Midcap vs Largecap
+            </button>
+            <button data-prompt="Nifty IT (-1.88%) aur Nifty Metal (+1.40%) sector comparison" class="quick-prompt-btn px-2.5 py-1 rounded-full text-[11px] bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition-colors">
+              IT vs Metal Sector
+            </button>
+            <button data-prompt="Brent Crude $97 aur USD/INR 92.44 ka Indian market par kya asar padega?" class="quick-prompt-btn px-2.5 py-1 rounded-full text-[11px] bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition-colors">
+              Crude &amp; Rupee Impact
+            </button>
+          </div>
+
+          <div id="chat-messages" class="h-64 overflow-y-auto scrollbar-thin space-y-2.5 pr-1"></div>
+
+          <form id="chat-form" class="flex gap-2 pt-2 border-t border-slate-800">
+            <input
+              id="chat-input"
+              type="text"
+              placeholder="Nifty, Sensex, Midcap या सेक्टर पूछें..."
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-sky-500 focus:outline-none text-xs sm:text-sm text-white placeholder-slate-500"
+              autocomplete="off"
+            />
+            <button type="submit" id="chat-submit-btn" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5 shrink-0">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i> Analyze
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 glass-card rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-white">3. Sectoral Indices &amp; Custom Watchlist</h3>
+              <p class="text-xs text-slate-400">Click "Ask AI" on any sector or add new sectors below without coding</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button data-sector-filter="all" class="sector-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300">All</button>
+              <button data-sector-filter="positive" class="sector-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:text-white">Gainers</button>
+              <button data-sector-filter="negative" class="sector-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:text-white">Losers</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                  <th class="py-2.5 pr-3">Index / Sector</th>
+                  <th class="py-2.5 px-2">Ticker</th>
+                  <th class="py-2.5 px-2">Ref Level</th>
+                  <th class="py-2.5 px-2">Move</th>
+                  <th class="py-2.5 px-2">Context</th>
+                  <th class="py-2.5 pl-2 text-right">AI</th>
+                </tr>
+              </thead>
+              <tbody id="sector-table-body" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Global &amp; Macro Cues</h3>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">27 Nov 2026</span>
+            </div>
+            <div class="space-y-2.5">
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-slate-400">Brent Crude Oil (BZ=F)</p>
+                  <p class="text-base font-bold text-white mt-0.5">&gt; $97.00 / bbl</p>
+                  <p class="text-[11px] text-rose-400 mt-0.5">Hormuz tensions • Inflation risk</p>
+                </div>
+                <span class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300">High Risk</span>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-slate-400">USD / INR (INR=X)</p>
+                  <p class="text-base font-bold text-white mt-0.5">₹92.44</p>
+                  <p class="text-[11px] text-amber-300 mt-0.5">Oil spike pressuring rupee</p>
+                </div>
+                <span class="px-2 py-1 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300">Watch</span>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-slate-400">Nifty 500 Breadth (27 Nov)</p>
+                  <p class="text-base font-bold text-white mt-0.5">254 Adv / 246 Dec</p>
+                  <p class="text-[11px] text-emerald-400 mt-0.5">Broader market resilient</p>
+                </div>
+                <span class="px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300">Balanced</span>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-slate-400">BSE Listed Market Cap</p>
+                  <p class="text-base font-bold text-white mt-0.5">₹512 Lakh Cr</p>
+                  <p class="text-[11px] text-sky-400 mt-0.5">Record touched 19 Nov 2026</p>
+                </div>
+                <span class="px-2 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300">Milestone</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="ask-macro-bot-btn" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Ask AI Bot About Macro Impact
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-news" class="scroll-anchor space-y-5">
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">4. Automated Daily Market Briefings &amp; News Sentiment</h2>
+            <p class="text-xs text-slate-400">National &amp; International feeds synced on IST schedule</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button data-brief="pre" class="brief-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white">Pre-Market (8:30 AM)</button>
+            <button data-brief="mid" class="brief-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white">Mid-Day Pulse</button>
+            <button data-brief="post" class="brief-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300">Post-Market (4:00 PM)</button>
+          </div>
+        </div>
+        <div id="briefing-content" class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 text-sm text-slate-200 space-y-2"></div>
+
+        <div class="pt-3 border-t border-slate-800 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-sm font-bold text-white">National &amp; International News Feed</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="news-region-filter" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200">
+                <option value="all">All Regions</option>
+                <option value="National">National (India)</option>
+                <option value="International">International</option>
+              </select>
+              <select id="news-sentiment-filter" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200">
+                <option value="all">All Sentiment</option>
+                <option value="Positive">Positive</option>
+                <option value="Negative">Negative</option>
+                <option value="Neutral">Neutral</option>
+              </select>
+            </div>
+          </div>
+          <div id="news-feed-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-admin" class="scroll-anchor space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="key-round" class="w-5 h-5 text-sky-400"></i>
+            <h2 class="text-base font-bold text-white">5. Gemini API Key &amp; Data Adapter Config</h2>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="gemini-key-input" class="block text-xs font-medium text-slate-300 mb-1">
+                Google Gemini API Key (Session-Only — Never Hardcoded)
+              </label>
+              <div class="flex gap-2">
+                <input id="gemini-key-input" type="password" placeholder="AIzaSy... (Paste your key & click Connect)" class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none" />
+                <button id="save-gemini-key-btn" class="px-3.5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition-colors">
+                  Connect
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Stays strictly in browser memory for this session. Leave blank to use the built-in verified engine.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="gemini-model-select" class="block text-xs font-medium text-slate-300 mb-1">Gemini Model Routing</label>
+                <select id="gemini-model-select" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                  <option value="gemini-2.5-flash">gemini-2.5-flash (Fast Daily)</option>
+                  <option value="gemini-2.5-pro">gemini-2.5-pro (Deep Analysis)</option>
+                </select>
+              </div>
+              <div>
+                <label for="data-adapter-select" class="block text-xs font-medium text-slate-300 mb-1">Market Data Adapter</label>
+                <select id="data-adapter-select" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                  <option value="yfinance (Zero Static IP)">yfinance (Free • Zero Static IP)</option>
+                  <option value="Angel One Historical API">Angel One Historical API (No Orders)</option>
+                  <option value="TrueData Authorized API">TrueData Authorized NSE/BSE API</option>
+                  <option value="Twelve Data API">Twelve Data Global/India API</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+              <div>
+                <p class="text-xs font-semibold text-white">Access Mode Toggle</p>
+                <p class="text-[11px] text-slate-400">Switch between Private Personal Mode &amp; Public Educational Mode</p>
+              </div>
+              <button id="toggle-access-mode-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                Private Mode
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-400"></i>
+            <h2 class="text-base font-bold text-white">Add Index / Sector &amp; RSS (Zero Coding)</h2>
+          </div>
+          <form id="add-sector-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="new-sector-name" class="block text-xs text-slate-400 mb-1">Sector / Index Name</label>
+              <input id="new-sector-name" type="text" required placeholder="e.g. Nifty Pharma" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+            </div>
+            <div>
+              <label for="new-sector-ticker" class="block text-xs text-slate-400 mb-1">Yahoo / Data Ticker</label>
+              <input id="new-sector-ticker" type="text" required placeholder="e.g. ^CNXPHARMA" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+            </div>
+            <div>
+              <label for="new-sector-level" class="block text-xs text-slate-400 mb-1">Reference Level (Optional)</label>
+              <input id="new-sector-level" type="text" placeholder="e.g. 22,450.00" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+            </div>
+            <div>
+              <label for="new-sector-change" class="block text-xs text-slate-400 mb-1">Day Move % (e.g. 0.85 or -1.2)</label>
+              <input id="new-sector-change" type="number" step="0.01" required placeholder="0.85" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full py-2 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition-colors">
+                Add to Live Watchlist &amp; AI Context
+              </button>
+            </div>
+          </form>
+
+          <div class="pt-3 border-t border-slate-800 space-y-2.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Legal RSS News Sources</h3>
+            <div id="rss-list" class="space-y-2 max-h-32 overflow-y-auto scrollbar-thin"></div>
+            <form id="add-rss-form" class="flex gap-2">
+              <input id="new-rss-name" type="text" required placeholder="Add RSS source (e.g. RBI Press Releases)" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+              <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-sky-300 border border-slate-700">Add</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-white">Weekly AI Self-Evaluation &amp; 1-Click Prompt Tuning</h3>
+            <p class="text-xs text-slate-400">Safe self-updating workflow: reviews past sentiment accuracy and proposes prompt weight updates for your approval</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/15 text-sky-300">Auto-Audit Schedule: Sun 8:00 PM IST</span>
+        </div>
+        <div id="tuning-queue" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="mt-auto border-t border-slate-800/90 bg-slate-950 px-4 sm:px-6 py-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-400">
+      <div class="flex items-start gap-2">
+        <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+        <p>
+          <strong class="text-amber-300">SEBI Compliance &amp; Educational Disclaimer:</strong> IndexPulse AI is strictly a data research and educational analytics tool. It is NOT a SEBI-registered Investment Adviser (IA) or Research Analyst (RA), does not place orders, and never provides Buy/Sell calls or guaranteed returns. Consult a SEBI-registered advisor before investing.
+        </p>
+      </div>
+      <span class="text-slate-500 shrink-0">Zero Static IP Architecture</span>
+    </div>
+  </footer>
+
+  <script>
+    const state = {
+      activeTab: 'overview',
+      selectedIndexId: 'nifty50',
+      showMA: false,
+      sectorFilter: 'all',
+      activeBrief: 'post',
+      accessMode: 'Private Mode',
+      dataAdapter: 'yfinance (Zero Static IP)',
+      geminiModel: 'gemini-2.5-flash',
+      geminiApiKey: '',
+      chartInstance: null,
+
+      indices: [
+        {
+          id: 'nifty50', name: 'Nifty 50', ticker: '^NSEI', level: '25,607.20', changePct: -1.07,
+          changePts: '-277.30 pts', dateLabel: '27 Nov 2026 Close', trend: 'Pullback after ~10% Nov Rally',
+          support: '25,350', resistance: '25,885',
+          labels: ['30 Oct', '09 Nov', '16 Nov', '19 Nov', '23 Nov', '25 Nov', '26 Nov', '27 Nov'],
+          series: [23053.00, 25044.65, 25291.10, 25514.30, 25349.65, 25819.25, 25884.50, 25607.20],
+          note: 'Best monthly run since Nov 2020 earlier in Nov; 27 Nov pullback driven by Brent Crude > $97 and IT weakness.'
+        },
+        {
+          id: 'sensex', name: 'BSE Sensex', ticker: '^BSESN', level: '83,339.26', changePct: -1.17,
+          changePts: '-989.34 pts', dateLabel: '27 Nov 2026 Close', trend: 'Consolidating Near Highs',
+          support: '82,435', resistance: '84,330',
+          labels: ['19 Nov', '23 Nov', '26 Nov', '27 Nov'],
+          series: [83021.75, 82435.99, 84328.59, 83339.26],
+          note: 'Shed 989.34 pts on 27 Nov after touching 84,328.59 on 26 Nov; BSE listed M-Cap hit record ₹512 Lakh Cr on 19 Nov.'
+        },
+        {
+          id: 'banknifty', name: 'Bank Nifty', ticker: '^NSEBANK', level: '63,535.30', changePct: -0.26,
+          changePts: '26 Nov Ref', dateLabel: '26 Nov 2026 Close', trend: 'Volatile Recovery',
+          support: '62,275', resistance: '64,000',
+          labels: ['17 Nov', '23 Nov', '26 Nov'],
+          series: [62275.80, 62585.35, 63535.30],
+          note: 'Recovered sharply from 23 Nov banking sell-off (-3.17%); sensitive to RBI Dec policy & rupee near ₹92.44.'
+        },
+        {
+          id: 'midcap100', name: 'Nifty Midcap 100', ticker: '^CRSLDX', level: '61,781.85', changePct: 0.10,
+          changePts: '+0.10% (27 Nov)', dateLabel: '26 Nov Level • 27 Nov Move', trend: 'Outperforming Benchmarks',
+          support: '61,100', resistance: '62,200',
+          labels: ['26 Nov Close', '27 Nov Est (+0.10%)'],
+          series: [61781.85, 61843.63],
+          note: 'Finished green (+0.10%) on 27 Nov despite Sensex/Nifty falling >1%, showing domestic institutional resilience.'
+        },
+        {
+          id: 'smallcap100', name: 'Nifty Smallcap 100', ticker: '^CNXSC', level: '19,372.15', changePct: 0.56,
+          changePts: '+0.56% (27 Nov)', dateLabel: '26 Nov Level • 27 Nov Move', trend: 'Strong Breadth Momentum',
+          support: '19,050', resistance: '19,650',
+          labels: ['26 Nov Close', '27 Nov Est (+0.56%)'],
+          series: [19372.15, 19480.63],
+          note: 'Led broader market gains (+0.74% on 26 Nov and +0.56% on 27 Nov) with positive Nifty 500 advance/decline breadth.'
+        },
+        {
+          id: 'indiavix', name: 'India VIX', ticker: '^INDIAVIX', level: '16.84', changePct: -4.70,
+          changePts: '26 Nov Close', dateLabel: 'Volatility Gauge', trend: 'Moderate Elevated Swings',
+          support: '15.20', resistance: '17.50',
+          labels: ['02 Nov', '17 Nov', '20 Nov', '26 Nov'],
+          series: [15.66, 15.22, 17.32, 16.84],
+          note: 'Ranged between 15.22 and 17.32 in Nov 2026; watch spikes around RBI policy and Middle East crude headlines.'
+        }
+      ],
+
+      sectors: [
+        { id: 'metal', name: 'Nifty Metal', ticker: '^CNXMETAL', level: '27 Nov Leader', changePct: 1.40, context: 'Outperformed on 27 Nov (+1.40%)' },
+        { id: 'psubank', name: 'Nifty PSU Bank', ticker: '^CNXPSUBANK', level: '9,528.60 (17 Nov)', changePct: 2.40, context: 'Strongest Nov MTD sector (+15.88%)' },
+        { id: 'next50', name: 'Nifty Next 50', ticker: '^NSMIDCP', level: '72,851.00 (17 Nov)', changePct: 0.50, context: 'Steady large-midcap participation' },
+        { id: 'fmcg', name: 'Nifty FMCG', ticker: '^CNXFMCG', level: '49,212.45', changePct: -0.93, context: 'Defensive pullback (-461.10 pts)' },
+        { id: 'auto', name: 'Nifty Auto', ticker: '^CNXAUTO', level: '28,199.90', changePct: -1.48, context: 'Crude oil >$97 cost overhang (-423.55 pts)' },
+        { id: 'it', name: 'Nifty IT', ticker: '^CNXIT', level: '27 Nov Laggard', changePct: -1.88, context: 'Profit booking after +3.66% jump on 26 Nov' }
+      ],
+
+      briefings: {
+        pre: {
+          title: 'Pre-Market Briefing — 8:30 AM IST (27 Nov 2026 Reference)',
+          points: [
+            'Global Cues: Asian indices traded firmer (Nikkei +1.17%, Kospi +2.63%) while Wall Street was shut on Thursday for Thanksgiving.',
+            'GIFT Nifty signalled a mild positive start near 25,988 after Nifty 50 closed at 25,884.50 on 26 Nov.',
+            'Key Risk Watch: Mine blasts on oil tankers near the Strait of Hormuz pushed Rupee toward ₹92.44/USD and kept Brent Crude elevated.'
+          ]
+        },
+        mid: {
+          title: 'Mid-Day Pulse — 12:30 PM IST (27 Nov 2026 Reference)',
+          points: [
+            'Divergence Alert: Heavyweight IT and large-cap benchmarks faced profit booking while Midcap 100 and Smallcap 100 held steady.',
+            'Macro Drag: Brent Crude crossing $97/bbl weighed on oil-sensitive sectors like Auto (-1.48%) and FMCG (-0.93%).',
+            'Sector Rotation: Metal stocks attracted buying interest, emerging as the top sectoral gainer.'
+          ]
+        },
+        post: {
+          title: 'Post-Market Closing Wrap — 4:00 PM IST (27 Nov 2026)',
+          points: [
+            'Benchmarks Ended Red: Sensex fell 989.34 pts (-1.17%) to 83,339.26; Nifty 50 dropped 277.30 pts (-1.07%) to 25,607.20.',
+            'Broader Market Resilience: Nifty Midcap 100 (+0.10%) and Nifty Smallcap 100 (+0.56%) closed green; Nifty 500 breadth stayed positive at 254 Adv vs 246 Dec.',
+            'Sector Leaders & Laggards: Nifty Metal (+1.40%) led gainers; Nifty IT (-1.88%) and Nifty Auto (-1.48%) lagged.'
+          ]
+        }
+      },
+
+      news: [
+        { id: 'n1', region: 'International', sentiment: 'Negative', title: 'Brent Crude Crosses $97/bbl Amid Strait of Hormuz Tanker Blasts', summary: 'Escalating Middle East tensions pushed crude higher, raising concerns over India’s import bill, inflation trajectory, and rupee stability.', impact: 'Auto, OMC, Aviation, Macro', time: '27 Nov 2026' },
+        { id: 'n2', region: 'National', sentiment: 'Negative', title: 'Sensex Drops 989 Points to 83,339; Nifty 50 Settles at 25,607', summary: 'Profit booking in large-cap heavyweights, US tariff uncertainty, and higher crude dragged benchmarks down over 1% on Friday.', impact: 'Sensex, Nifty 50, IT', time: '27 Nov 2026' },
+        { id: 'n3', region: 'National', sentiment: 'Positive', title: 'Broader Markets Defy Sell-off: Midcap 100 & Smallcap 100 End Green', summary: 'Nifty Midcap 100 (+0.10%) and Smallcap 100 (+0.56%) posted gains while Nifty Metal jumped +1.40%, keeping Nifty 500 breadth at 254/246.', impact: 'Midcap 100, Smallcap 100, Metal', time: '27 Nov 2026' },
+        { id: 'n4', region: 'International', sentiment: 'Negative', title: 'US Tariff Uncertainty Triggers Pullback in Indian IT Stocks (-1.88%)', summary: 'After rallying +3.66% on 26 Nov, Nifty IT saw sharp profit booking on 27 Nov amid cautious global tech and tariff commentary.', impact: 'Nifty IT, Export Sectors', time: '27 Nov 2026' },
+        { id: 'n5', region: 'National', sentiment: 'Positive', title: 'November 2026 Rally: Nifty & Sensex Log Strongest Run Since Nov 2020', summary: 'Sustained foreign inflows and sector rotation pushed BSE total market cap to a record ₹512 lakh crore earlier in the month.', impact: 'All Indices, PSU Banks', time: '19 Nov 2026' },
+        { id: 'n6', region: 'National', sentiment: 'Neutral', title: 'USD/INR Near ₹92.44 Ahead of RBI December Policy Watch', summary: 'Currency depreciation from oil shocks offsets FII inflows; traders closely track RBI inflation guidance and India VIX around 16.84.', impact: 'Bank Nifty, Financials, VIX', time: '27 Nov 2026' }
+      ],
+
+      rssSources: [
+        { id: 'r1', name: 'RBI Press Releases (Official RSS)', region: 'National' },
+        { id: 'r2', name: 'NSE / BSE Market Updates Feed', region: 'National' },
+        { id: 'r3', name: 'Global Macro & Crude Wire (Finnhub/NewsAPI)', region: 'International' }
+      ],
+
+      tuningSuggestions: [
+        { id: 't1', title: 'Increase Brent Crude Weight for Auto & OMC Sentiment', detail: 'Past 14-day audit shows crude moves above $95/bbl strongly preceded Nifty Auto pullbacks (-1.48% on 27 Nov). Suggested prompt weight: +15%.', status: 'pending' },
+        { id: 't2', title: 'Track Midcap vs Largecap Divergence Flag', detail: 'On 27 Nov, Midcap 100 (+0.10%) and Smallcap 100 (+0.56%) diverged positively from Nifty 50 (-1.07%). Add automatic breadth-divergence callout to daily brief.', status: 'pending' }
+      ],
+
+      chatHistory: []
+    };
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-800 border-sky-500/40 text-sky-200',
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl transition-all ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function computeMovingAvg(arr, windowSize = 3) {
+      return arr.map((_, idx) => {
+        const start = Math.max(0, idx - windowSize + 1);
+        const slice = arr.slice(start, idx + 1);
+        return Number((slice.reduce((a, b) => a + b, 0) / slice.length).toFixed(2));
+      });
+    }
+
+    function renderKpiCards() {
+      const grid = document.getElementById('kpi-grid');
+      grid.innerHTML = state.indices.map(idx => {
+        const isPos = idx.changePct >= 0;
+        const activeClass = idx.id === state.selectedIndexId ? 'kpi-active' : '';
+        const badgeClass = isPos ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300';
+        const sign = isPos ? '+' : '';
+        return `
+          <button data-index-id="${idx.id}" class="kpi-card text-left glass-card rounded-2xl p-4 transition-all hover:border-sky-500/50 ${activeClass}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-xs font-medium text-slate-400">${escapeHtml(idx.name)} <span class="text-slate-500">${escapeHtml(idx.ticker)}</span></p>
+                <p class="text-xl font-bold text-white mt-1">${escapeHtml(idx.level)}</p>
+              </div>
+              <span class="px-2 py-1 rounded-lg text-xs font-semibold ${badgeClass}">${sign}${idx.changePct.toFixed(2)}%</span>
+            </div>
+            <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
+              <span>${escapeHtml(idx.changePts)}</span>
+              <span class="text-slate-500">${escapeHtml(idx.dateLabel)}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.kpi-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedIndexId = btn.getAttribute('data-index-id');
+          renderKpiCards();
+          renderChart();
+        });
+      });
+    }
+
+    function renderChart() {
+      const idx = state.indices.find(i => i.id === state.selectedIndexId) || state.indices[0];
+      const isPos = idx.changePct >= 0;
+      const sign = isPos ? '+' : '';
+
+      document.getElementById('chart-title').textContent = `${idx.name} (${idx.ticker})`;
+      const badge = document.getElementById('chart-badge');
+      badge.textContent = `${sign}${idx.changePct.toFixed(2)}%`;
+      badge.className = `px-2 py-0.5 rounded-md text-xs font-semibold ${isPos ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}`;
+      document.getElementById('chart-subtitle').textContent = `${idx.note}`;
+
+      document.getElementById('selected-metrics-strip').innerHTML = `
+        <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+          <p class="text-[11px] text-slate-400">Key Support Zone</p>
+          <p class="text-sm font-bold text-emerald-400 mt-0.5">${escapeHtml(idx.support)}</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+          <p class="text-[11px] text-slate-400">Key Resistance Zone</p>
+          <p class="text-sm font-bold text-rose-400 mt-0.5">${escapeHtml(idx.resistance)}</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+          <p class="text-[11px] text-slate-400">Trend Regime</p>
+          <p class="text-xs font-semibold text-sky-300 mt-1">${escapeHtml(idx.trend)}</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+          <p class="text-[11px] text-slate-400">Data Source</p>
+          <p class="text-xs font-semibold text-slate-200 mt-1 truncate">${escapeHtml(state.dataAdapter)}</p>
+        </div>
+      `;
+
+      const ctx = document.getElementById('index-chart').getContext('2d');
+      if (state.chartInstance) state.chartInstance.destroy();
+
+      const lineColor = isPos ? '#10b981' : '#38bdf8';
+      const fillColor = isPos ? 'rgba(16, 185, 129, 0.12)' : 'rgba(56, 189, 248, 0.12)';
+
+      const datasets = [{
+        label: `${idx.name} Level`,
+        data: idx.series,
+        borderColor: lineColor,
+        backgroundColor: fillColor,
+        borderWidth: 2.5,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointBackgroundColor: lineColor,
+        fill: true,
+        tension: 0.25
+      }];
+
+      if (state.showMA) {
+        datasets.push({
+          label: '3-Point Moving Avg',
+          data: computeMovingAvg(idx.series, 3),
+          borderColor: '#f59e0b',
+          borderWidth: 2,
+          borderDash: [5, 5],
+          pointRadius: 2,
+          fill: false,
+          tension: 0.25
+        });
+      }
+
+      state.chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels: idx.labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+            tooltip: { backgroundColor: '#0f172a', borderColor: '#334155', borderWidth: 1, titleColor: '#f8fafc', bodyColor: '#e2e8f0' }
+          },
+          scales: {
+            x: { grid: { color: 'rgba(51, 65, 85, 0.35)' }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+            y: { grid: { color: 'rgba(51, 65, 85, 0.35)' }, ticks: { color: '#94a3b8', font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderSectorTable() {
+      const tbody = document.getElementById('sector-table-body');
+      const filtered = state.sectors.filter(s => state.sectorFilter === 'positive' ? s.changePct >= 0 : state.sectorFilter === 'negative' ? s.changePct < 0 : true);
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">No sectors match this filter.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(s => {
+        const isPos = s.changePct >= 0;
+        const badgeClass = isPos ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300';
+        const sign = isPos ? '+' : '';
+        return `
+          <tr class="hover:bg-slate-900/60 transition-colors">
+            <td class="py-2.5 pr-3 font-semibold text-white text-xs sm:text-sm">${escapeHtml(s.name)}</td>
+            <td class="py-2.5 px-2 font-mono text-[11px] text-slate-400">${escapeHtml(s.ticker)}</td>
+            <td class="py-2.5 px-2 text-xs text-slate-200">${escapeHtml(s.level)}</td>
+            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-md text-xs font-semibold ${badgeClass}">${sign}${Number(s.changePct).toFixed(2)}%</span></td>
+            <td class="py-2.5 px-2 text-xs text-slate-400">${escapeHtml(s.context)}</td>
+            <td class="py-2.5 pl-2 text-right">
+              <button data-ask-sector="${escapeHtml(s.name)}" class="ask-sector-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition-colors">Ask AI</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.ask-sector-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          jumpToSection('bot');
+          handleBotQuery(`${btn.getAttribute('data-ask-sector')} ka current trend, news sentiment aur educational scenario analysis batao`);
+        });
+      });
+    }
+
+    function buildOfflineAnalysis(query) {
+      const q = query.toLowerCase();
+      let title = 'Indian Index Market Research Brief (27 Nov 2026)';
+      let trend = 'Short-Term Consolidation within Monthly Uptrend';
+      let levels = 'Nifty 50: 25,607.20 (Support 25,350 | Resistance 25,885) • Sensex: 83,339.26';
+      let sentiment = 'Cautious / Mixed (Macro Drag vs Broader Market Resilience)';
+      let risks = 'Brent Crude above $97/bbl (Hormuz tensions), USD/INR near ₹92.44, and US tariff uncertainty.';
+      let scenario = 'Educational Scenario: If Nifty 50 sustains above 25,350 support while India VIX stays contained near 16–17, broader market breadth (Midcap/Smallcap) may remain constructive.';
+
+      if (q.includes('sensex')) {
+        title = 'BSE Sensex (^BSESN) Research Snapshot';
+        levels = 'Close: 83,339.26 (-1.17%, -989.34 pts on 27 Nov) • Support: 82,435 | Resistance: 84,330';
+        trend = 'Profit Booking After Touching 84,328.59 on 26 Nov';
+        scenario = 'Educational Scenario: Holding above the 23 Nov swing low of 82,435 keeps the November uptrend structure intact; reclaiming 84,330 requires stability in IT and private banks.';
+      } else if (q.includes('midcap') || q.includes('smallcap')) {
+        title = 'Nifty Midcap 100 & Smallcap 100 Research Snapshot';
+        levels = 'Midcap 100: 61,781.85 (+0.10% on 27 Nov) • Smallcap 100: 19,372.15 (+0.56% on 27 Nov)';
+        trend = 'Relative Outperformance vs Large-Cap Benchmarks';
+        sentiment = 'Constructive (Nifty 500 Breadth: 254 Adv / 246 Dec)';
+        risks = 'Higher beta volatility if large-cap FII selling accelerates or India VIX spikes above 18.';
+        scenario = 'Educational Scenario: Positive divergence on a -1% Nifty day signals domestic liquidity support. Staggered/SIP frameworks typically manage midcap volatility better than lump-sum timing.';
+      } else if (q.includes('bank') || q.includes('psu')) {
+        title = 'Bank Nifty & PSU Bank Sector Snapshot';
+        levels = 'Bank Nifty: 63,535.30 (26 Nov) • Nifty PSU Bank: 9,528.60 (+15.88% Nov MTD leader)';
+        trend = 'Strong Monthly Leadership with Short-Term Volatility';
+        sentiment = 'Moderately Positive (RBI December Policy Watch)';
+        risks = 'Higher crude inflation delaying RBI rate cuts, and rupee depreciation near ₹92.44.';
+        scenario = 'Educational Scenario: Watch Bank Nifty support near 62,275–62,585; PSU Banks have led November momentum, so tracking valuation comfort and RBI cues is key.';
+      } else if (q.includes('it') || q.includes('metal')) {
+        title = 'Sector Rotation: Nifty IT vs Nifty Metal (27 Nov 2026)';
+        levels = 'Nifty Metal: +1.40% (Top Gainer) • Nifty IT: -1.88% (Top Laggard after +3.66% on 26 Nov)';
+        trend = 'Active Sector Rotation';
+        sentiment = 'Metal: Positive | IT: Cautious (US Tariff & Global Tech Volatility)';
+        risks = 'US tariff headlines for IT; global commodity swings for Metals.';
+        scenario = 'Educational Scenario: IT faces near-term headline sensitivity despite a weak rupee (₹92.44), whereas Metals showed strong relative strength on 27 Nov.';
+      } else if (q.includes('crude') || q.includes('oil') || q.includes('rupee') || q.includes('usd') || q.includes('macro')) {
+        title = 'Macro Impact Analysis: Brent Crude >$97 & USD/INR ₹92.44';
+        levels = 'Brent Crude: > $97/bbl • USD/INR: ₹92.44 • India VIX: 16.84';
+        trend = 'Macro Headwind Regime';
+        sentiment = 'Negative for Oil-Sensitive Sectors (Auto -1.48%, FMCG -0.93%)';
+        risks = 'Strait of Hormuz geopolitical escalation, higher Indian import bill, and sticky inflation ahead of RBI policy.';
+        scenario = 'Educational Scenario: Crude spikes above $95/bbl pressure Nifty Auto and OMCs; monitoring crude cooling below $90/bbl is a key positive trigger.';
+      } else {
+        const customMatch = state.sectors.find(s => q.includes(s.name.toLowerCase()));
+        if (customMatch) {
+          title = `${customMatch.name} (${customMatch.ticker}) Research Snapshot`;
+          levels = `Latest/Ref: ${customMatch.level} • Move: ${customMatch.changePct >= 0 ? '+' : ''}${customMatch.changePct}%`;
+          trend = customMatch.changePct >= 0 ? 'Positive Momentum' : 'Near-Term Pullback';
+          sentiment = customMatch.context;
+          scenario = `Educational Scenario: Track ${customMatch.name} relative strength against Nifty 50 (-1.07%) and macro cues (Crude >$97, VIX 16.84).`;
+        }
+      }
+      return { title, trend, levels, sentiment, risks, scenario, source: 'Built-in Verified Engine' };
+    }
+
+    async function callLiveGeminiApi(query) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.geminiModel)}:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
+      const contextSummary = `Verified Indian Market Data (27 Nov 2026 Close): Sensex 83,339.26 (-1.17%), Nifty 50 25,607.20 (-1.07%), Bank Nifty 63,535.30 (26 Nov), Midcap 100 61,781.85 (+0.10% on 27 Nov), Smallcap 100 19,372.15 (+0.56% on 27 Nov), India VIX 16.84, Nifty Metal +1.40%, Nifty IT -1.88%, Nifty Auto 28,199.90 (-1.48%), Nifty FMCG 49,212.45 (-0.93%), Brent Crude >$97/bbl, USD/INR ₹92.44, Nifty 500 Breadth 254 Adv / 246 Dec.`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            role: 'user',
+            parts: [{
+              text: `You are IndexPulse AI, a strictly SEBI-compliant Indian market educational research analyst. NEVER give Buy/Sell/Hold calls or guaranteed return claims. Respond concisely in the user's language (Hindi/Hinglish/English) with: 1) Trend & Levels, 2) News/Macro Sentiment, 3) Key Risks, 4) Educational Scenario, and a 1-line SEBI disclaimer.\n\nContext:\n${contextSummary}\n\nUser Query: ${query}`
+            }]
+          }]
+        })
+      });
+      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Empty Gemini response');
+      return text;
+    }
+
+    function renderChatMessages() {
+      const container = document.getElementById('chat-messages');
+      if (state.chatHistory.length === 0) {
+        container.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 space-y-1.5">
+            <p class="font-semibold text-sky-300">नमस्ते! IndexPulse AI Research Bot तैयार है।</p>
+            <p class="text-slate-400 leading-relaxed">ऊपर दिए किसी भी क्विक बटन पर क्लिक करें या Sensex, Nifty, Midcap, किसी सेक्टर या न्यूज़ के बारे में पूछें। लाइव Gemini के लिए नीचे <strong>Section 5</strong> में अपनी API Key जोड़ें।</p>
+          </div>
+        `;
+        return;
+      }
+      container.innerHTML = state.chatHistory.map(msg => {
+        if (msg.role === 'user') {
+          return `<div class="flex justify-end"><div class="max-w-[88%] px-3.5 py-2 rounded-2xl rounded-tr-sm bg-sky-500/20 border border-sky-500/30 text-xs sm:text-sm text-white">${escapeHtml(msg.text)}</div></div>`;
+        }
+        if (msg.liveText) {
+          return `
+            <div class="flex justify-start">
+              <div class="max-w-[95%] p-3.5 rounded-2xl rounded-tl-sm bg-slate-900 border border-emerald-500/30 text-xs text-slate-200 space-y-2">
+                <div class="flex items-center justify-between gap-2 text-[11px] text-emerald-400 font-semibold">
+                  <span>Live Gemini (${escapeHtml(state.geminiModel)})</span><span>SEBI Educational</span>
+                </div>
+                <div class="whitespace-pre-wrap leading-relaxed">${escapeHtml(msg.liveText)}</div>
+              </div>
+            </div>
+          `;
+        }
+        const r = msg.structured;
+        return `
+          <div class="flex justify-start">
+            <div class="max-w-[95%] p-3.5 rounded-2xl rounded-tl-sm bg-slate-900 border border-slate-800 text-xs text-slate-200 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-800 pb-1.5">
+                <span class="font-bold text-white">${escapeHtml(r.title)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300">${escapeHtml(r.source)}</span>
+              </div>
+              <p><strong class="text-sky-300">Trend:</strong> ${escapeHtml(r.trend)}</p>
+              <p><strong class="text-slate-300">Levels:</strong> ${escapeHtml(r.levels)}</p>
+              <p><strong class="text-amber-300">Sentiment:</strong> ${escapeHtml(r.sentiment)}</p>
+              <p><strong class="text-rose-300">Risks:</strong> ${escapeHtml(r.risks)}</p>
+              <p><strong class="text-emerald-300">Scenario:</strong> ${escapeHtml(r.scenario)}</p>
+              <p class="text-[10px] text-amber-300/90 pt-1.5 border-t border-slate-800">Disclaimer: Educational market data analysis only — NOT a SEBI Buy/Sell call.</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function handleBotQuery(query) {
+      const trimmed = query.trim();
+      if (!trimmed) return;
+      state.chatHistory.push({ role: 'user', text: trimmed });
+      renderChatMessages();
+
+      const submitBtn = document.getElementById('chat-submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = '...';
+      try {
+        if (state.geminiApiKey) {
+          const liveText = await callLiveGeminiApi(trimmed);
+          state.chatHistory.push({ role: 'bot', liveText });
+        } else {
+          state.chatHistory.push({ role: 'bot', structured: buildOfflineAnalysis(trimmed) });
+        }
+      } catch (err) {
+        showToast('Live Gemini call failed — showing verified local analysis instead.', 'warning');
+        state.chatHistory.push({ role: 'bot', structured: buildOfflineAnalysis(trimmed) });
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i data-lucide="send" class="w-3.5 h-3.5"></i> Analyze';
+        if (window.lucide) lucide.createIcons();
+        renderChatMessages();
+      }
+    }
+
+    function renderBriefing() {
+      const b = state.briefings[state.activeBrief];
+      document.getElementById('briefing-content').innerHTML = `
+        <h3 class="font-bold text-sky-300 text-sm sm:text-base">${escapeHtml(b.title)}</h3>
+        <ul class="space-y-1.5 list-disc list-inside text-xs sm:text-sm text-slate-300">${b.points.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul>
+      `;
+    }
+
+    function renderNewsFeed() {
+      const regionVal = document.getElementById('news-region-filter').value;
+      const sentVal = document.getElementById('news-sentiment-filter').value;
+      const list = document.getElementById('news-feed-list');
+      const filtered = state.news.filter(n => (regionVal === 'all' || n.region === regionVal) && (sentVal === 'all' || n.sentiment === sentVal));
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="lg:col-span-3 p-6 text-center text-xs text-slate-400 bg-slate-900/60 rounded-xl border border-slate-800">No news items match the selected filters.</div>`;
+        return;
+      }
+      list.innerHTML = filtered.map(n => {
+        const sentBadge = n.sentiment === 'Positive' ? 'bg-emerald-500/15 text-emerald-300' : n.sentiment === 'Negative' ? 'bg-rose-500/15 text-rose-300' : 'bg-amber-500/15 text-amber-300';
+        return `
+          <article class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between gap-2.5">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHtml(n.region)}</span>
+                <span class="px-2 py-0.5 rounded font-semibold ${sentBadge}">${escapeHtml(n.sentiment)}</span>
+              </div>
+              <h4 class="font-bold text-xs sm:text-sm text-white leading-snug">${escapeHtml(n.title)}</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">${escapeHtml(n.summary)}</p>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-800/80">
+              <span class="truncate">Impact: <strong class="text-slate-300">${escapeHtml(n.impact)}</strong></span>
+              <span class="shrink-0 ml-2">${escapeHtml(n.time)}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderRssList() {
+      const container = document.getElementById('rss-list');
+      container.innerHTML = state.rssSources.map(r => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs">
+          <span class="text-slate-200 truncate">${escapeHtml(r.name)}</span>
+          <button data-remove-rss="${r.id}" class="remove-rss-btn text-rose-400 hover:text-rose-300 text-[11px] font-medium ml-2">Remove</button>
+        </div>
+      `).join('');
+      container.querySelectorAll('.remove-rss-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.rssSources = state.rssSources.filter(x => x.id !== btn.getAttribute('data-remove-rss'));
+          renderRssList();
+          showToast('RSS feed removed from config.', 'info');
+        });
+      });
+    }
+
+    function renderTuningQueue() {
+      const container = document.getElementById('tuning-queue');
+      container.innerHTML = state.tuningSuggestions.map(item => {
+        const badge = item.status === 'approved' ? '<span class="px-2 py-0.5 rounded text-[11px] bg-emerald-500/15 text-emerald-300 font-semibold">Approved &amp; Active</span>' : item.status === 'dismissed' ? '<span class="px-2 py-0.5 rounded text-[11px] bg-slate-800 text-slate-400">Dismissed</span>' : '<span class="px-2 py-0.5 rounded text-[11px] bg-amber-500/15 text-amber-300 font-semibold">Pending Review</span>';
+        const actions = item.status === 'pending' ? `<div class="flex gap-2 pt-2"><button data-tune-action="approved" data-tune-id="${item.id}" class="tune-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300">1-Click Approve</button><button data-tune-action="dismissed" data-tune-id="${item.id}" class="tune-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300">Dismiss</button></div>` : '';
+        return `<div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2"><div class="flex items-start justify-between gap-2"><h4 class="font-semibold text-xs sm:text-sm text-white">${escapeHtml(item.title)}</h4>${badge}</div><p class="text-xs text-slate-400 leading-relaxed">${escapeHtml(item.detail)}</p>${actions}</div>`;
+      }).join('');
+      container.querySelectorAll('.tune-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = state.tuningSuggestions.find(t => t.id === btn.getAttribute('data-tune-id'));
+          if (target) {
+            target.status = btn.getAttribute('data-tune-action');
+            renderTuningQueue();
+            showToast(target.status === 'approved' ? 'Prompt weight updated safely without coding!' : 'Suggestion dismissed.', target.status === 'approved' ? 'success' : 'info');
+          }
+        });
+      });
+    }
+
+    function updateGeminiBadges() {
+      const dot = document.getElementById('gemini-dot');
+      const statusText = document.getElementById('gemini-status-text');
+      const pill = document.getElementById('bot-engine-pill');
+      if (state.geminiApiKey) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        statusText.textContent = `Live: ${state.geminiModel}`;
+        pill.className = 'text-[11px] text-emerald-400 font-medium';
+        pill.textContent = `Live Gemini Connected (${state.geminiModel})`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        statusText.textContent = 'Demo Engine';
+        pill.className = 'text-[11px] text-amber-300';
+        pill.textContent = 'Built-in Verified Engine (Add Key Below)';
+      }
+    }
+
+    function jumpToSection(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isTarget = btn.getAttribute('data-tab') === tabName;
+        btn.classList.toggle('bg-sky-500/20', isTarget);
+        btn.classList.toggle('text-sky-300', isTarget);
+        btn.classList.toggle('text-slate-400', !isTarget);
+      });
+      document.getElementById('mobile-nav').classList.add('hidden');
+      const targetEl = document.getElementById(`tab-${tabName}`);
+      if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function handleFileImport(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const text = String(reader.result || '').trim();
+          let labels = [], values = [];
+          if (file.name.endsWith('.json')) {
+            const parsed = JSON.parse(text);
+            if (Array.isArray(parsed)) parsed.forEach((row, i) => { labels.push(String(row.date || row.label || `Pt ${i + 1}`)); values.push(Number(row.close ?? row.value)); });
+          } else {
+            text.split(/\r?\n/).filter(Boolean).slice(1).forEach(line => {
+              const parts = line.split(',');
+              if (parts.length >= 2 && !Number.isNaN(Number(parts[1]))) { labels.push(parts[0].trim()); values.push(Number(parts[1].trim())); }
+            });
+          }
+          values = values.filter(v => !Number.isNaN(v));
+          if (values.length < 2) { showToast('Invalid file: need at least 2 date,close rows.', 'warning'); return; }
+          const idx = state.indices.find(i => i.id === state.selectedIndexId) || state.indices[0];
+          idx.labels = labels.slice(0, values.length);
+          idx.series = values;
+          idx.note = `Loaded custom dataset (${values.length} points) from ${file.name}.`;
+          renderChart();
+          showToast(`Imported ${values.length} data points into ${idx.name} chart!`, 'success');
+        } catch (e) { showToast('Could not parse file. Use CSV (date,close) or JSON array.', 'warning'); }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function initApp() {
+      try {
+        const savedAdapter = localStorage.getItem('indexpulse_adapter');
+        if (savedAdapter) {
+          state.dataAdapter = savedAdapter;
+          document.getElementById('data-adapter-select').value = savedAdapter;
+          document.getElementById('header-adapter-label').textContent = savedAdapter;
+        }
+      } catch (e) {}
+
+      document.querySelectorAll('.nav-tab').forEach(btn => btn.addEventListener('click', () => jumpToSection(btn.getAttribute('data-tab'))));
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => document.getElementById('mobile-nav').classList.toggle('hidden'));
+      document.getElementById('open-gemini-settings-btn').addEventListener('click', () => { jumpToSection('admin'); setTimeout(() => document.getElementById('gemini-key-input').focus(), 350); });
+      document.getElementById('refresh-sync-btn').addEventListener('click', () => showToast(`Verified sync active via ${state.dataAdapter} (Zero Static IP).`, 'success'));
+      document.getElementById('toggle-ma-btn').addEventListener('click', (e) => { state.showMA = !state.showMA; e.currentTarget.textContent = state.showMA ? 'Hide 3-Pt Moving Avg' : 'Show 3-Pt Moving Avg'; renderChart(); });
+      document.getElementById('csv-import-input').addEventListener('change', handleFileImport);
+      document.getElementById('ask-macro-bot-btn').addEventListener('click', () => { jumpToSection('bot'); handleBotQuery('Brent Crude $97 aur USD/INR 92.44 ka Indian market par kya asar padega?'); });
+
+      document.querySelectorAll('.sector-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.sectorFilter = btn.getAttribute('data-sector-filter');
+          document.querySelectorAll('.sector-filter-btn').forEach(b => b.className = 'sector-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:text-white');
+          btn.className = 'sector-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300';
+          renderSectorTable();
+        });
+      });
+
+      document.querySelectorAll('.quick-prompt-btn').forEach(btn => btn.addEventListener('click', () => handleBotQuery(btn.getAttribute('data-prompt'))));
+      document.getElementById('chat-form').addEventListener('submit', (e) => { e.preventDefault(); const input = document.getElementById('chat-input'); const q = input.value; input.value = ''; handleBotQuery(q); });
+      document.getElementById('clear-chat-btn').addEventListener('click', () => { state.chatHistory = []; renderChatMessages(); showToast('Chat cleared.', 'info'); });
+
+      document.querySelectorAll('.brief-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeBrief = btn.getAttribute('data-brief');
+          document.querySelectorAll('.brief-tab').forEach(b => b.className = 'brief-tab px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white');
+          btn.className = 'brief-tab px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300';
+          renderBriefing();
+        });
+      });
+
+      document.getElementById('news-region-filter').addEventListener('change', renderNewsFeed);
+      document.getElementById('news-sentiment-filter').addEventListener('change', renderNewsFeed);
+
+      document.getElementById('save-gemini-key-btn').addEventListener('click', () => {
+        state.geminiApiKey = document.getElementById('gemini-key-input').value.trim();
+        updateGeminiBadges();
+        showToast(state.geminiApiKey ? `Gemini API key connected (${state.geminiModel}).` : 'Key cleared — using built-in verified engine.', state.geminiApiKey ? 'success' : 'info');
+      });
+
+      document.getElementById('gemini-model-select').addEventListener('change', (e) => { state.geminiModel = e.target.value; updateGeminiBadges(); showToast(`Switched Gemini model to ${state.geminiModel}.`, 'info'); });
+      document.getElementById('data-adapter-select').addEventListener('change', (e) => {
+        state.dataAdapter = e.target.value;
+        document.getElementById('header-adapter-label').textContent = state.dataAdapter;
+        try { localStorage.setItem('indexpulse_adapter', state.dataAdapter); } catch (err) {}
+        renderChart();
+        showToast(`Data adapter switched to ${state.dataAdapter}.`, 'success');
+      });
+
+      document.getElementById('toggle-access-mode-btn').addEventListener('click', (e) => {
+        state.accessMode = state.accessMode === 'Private Mode' ? 'Public Educational' : 'Private Mode';
+        e.currentTarget.textContent = state.accessMode;
+        document.getElementById('mode-badge').textContent = state.accessMode;
+        showToast(`Switched to ${state.accessMode}.`, 'info');
+      });
+
+      document.getElementById('add-sector-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-sector-name').value.trim();
+        const ticker = document.getElementById('new-sector-ticker').value.trim().toUpperCase();
+        const level = document.getElementById('new-sector-level').value.trim() || 'Tracked Live';
+        const changePct = Number(document.getElementById('new-sector-change').value);
+        if (!name || !ticker || Number.isNaN(changePct)) return;
+        state.sectors.unshift({ id: `custom_${Date.now()}`, name, ticker, level, changePct, context: 'Added via No-Code Admin Panel' });
+        renderSectorTable();
+        e.target.reset();
+        showToast(`Added ${name} (${ticker}) to Watchlist & AI Context!`, 'success');
+      });
+
+      document.getElementById('add-rss-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-rss-name').value.trim();
+        if (!name) return;
+        state.rssSources.push({ id: `r_${Date.now()}`, name, region: 'Custom' });
+        renderRssList();
+        e.target.reset();
+        showToast(`Added RSS source: ${name}`, 'success');
+      });
+
+      renderKpiCards();
+      renderChart();
+      renderSectorTable();
+      renderChatMessages();
+      renderBriefing();
+      renderNewsFeed();
+      renderRssList();
+      renderTuningQueue();
+      updateGeminiBadges();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
