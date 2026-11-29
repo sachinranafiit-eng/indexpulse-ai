@@ -1,5 +1,3 @@
-नीचे पूरा `README.md` कोड दिया गया है। इसे **Copy** करके अपने GitHub रिपॉजिटरी (`sachinranafiit-eng/indexpulse-ai`) में **Add file → Create new file** → नाम `README.md` लिखकर **Paste** करें और **Commit changes** दबा दें।
-
 ```markdown
 # IndexPulse AI — All-in-One Indian & Global Index Intelligence Dashboard
 
